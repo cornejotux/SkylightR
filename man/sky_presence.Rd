@@ -6,7 +6,8 @@
 \usage{
 sky_presence(
   period = "1d",
-  area,
+  area = NULL,
+  region = NULL,
   activity = NULL,
   end = Sys.time(),
   max_vessels = 1000,
@@ -17,7 +18,10 @@ sky_presence(
 \item{period}{Time window: \code{"2h"}, \code{"6h"}, \code{"12h"}, \code{"1d"}, \code{"3d"}, or a
 number of hours. See \code{\link[=sky_window]{sky_window()}}.}
 
-\item{area}{Area of interest (required). See \code{\link[=sky_area]{sky_area()}}.}
+\item{area}{Area of interest. See \code{\link[=sky_area]{sky_area()}}.}
+
+\item{region}{Skylight region instead of \code{area} (regions up to
+10,000 km2). See \code{\link[=sky_region]{sky_region()}}. One of \code{area} or \code{region} is required.}
 
 \item{activity}{Optional activity classification to keep, for example
 \code{"fishing"} to measure fishing presence. By default all activities
@@ -47,5 +51,9 @@ sky_presence("6h", area = c(-76, -40, -72, -33))
 
 # Vessels fishing in the last 3 days
 sky_presence("3d", area = c(-76, -40, -72, -33), activity = "fishing")
+
+# Vessels inside a marine protected area
+jf <- sky_region(name = "Archipi\u00e9lago de Juan Fern\u00e1ndez")
+sky_presence("3d", region = jf)
 }
 }

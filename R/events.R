@@ -64,6 +64,8 @@ fragment vesselDetails on EventV2Vessel {
 #'   behaviour events ([sky_event_types]). Use [sky_detection_types] or
 #'   [sky_detections()] for satellite detections.
 #' @param area Optional area of interest. See [sky_area()].
+#' @param region Optional Skylight region instead of `area`: a region ID,
+#'   an EEZ MRGID, or a row from [sky_regions()]. See [sky_region()].
 #' @param mmsi Optional vector of MMSI numbers for the main vessel.
 #' @param end End of the window. Defaults to now.
 #' @param max_records Maximum number of events to return (at most 10,000).
@@ -79,10 +81,13 @@ fragment vesselDetails on EventV2Vessel {
 #'
 #' # All behaviour events for one vessel in the last 3 days
 #' sky_events("3d", mmsi = 503081880)
+#'
+#' # Events inside the Chilean EEZ (MRGID 8465)
+#' sky_events("1d", region = 8465)
 #' }
 #' @export
 sky_events <- function(period = "1d", event_types = sky_event_types, area = NULL,
-                       mmsi = NULL, end = Sys.time(), max_records = 10000,
+                       region = NULL, mmsi = NULL, end = Sys.time(), max_records = 10000,
                        key = NULL) {
   w <- sky_window(period, end)
   input <- list(
@@ -92,6 +97,7 @@ sky_events <- function(period = "1d", event_types = sky_event_types, area = NULL
     sortDirection = "desc"
   )
   if (!is.null(area)) input$intersectsGeometry <- sky_area(area)
+  if (!is.null(region)) input$intersectsAreaId <- list(eq = resolve_region(region, key))
   if (!is.null(mmsi)) input$vesselMain <- list(mmsi = as_filter_values(mmsi))
 
   records <- fetch_pages(events_query, input, "searchEventsV2",
@@ -116,9 +122,9 @@ sky_events <- function(period = "1d", event_types = sky_event_types, area = NULL
 #' }
 #' @export
 sky_detections <- function(period = "1d", detection_types = sky_detection_types,
-                           area = NULL, end = Sys.time(), max_records = 10000,
-                           key = NULL) {
-  sky_events(period, event_types = detection_types, area = area, end = end,
+                           area = NULL, region = NULL, end = Sys.time(),
+                           max_records = 10000, key = NULL) {
+  sky_events(period, event_types = detection_types, area = area, region = region, end = end,
              max_records = max_records, key = key)
 }
 

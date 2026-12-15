@@ -21,11 +21,13 @@ query SearchTrackSubpaths($input: SearchTrackSubpathsInput!) {
 #' segments that overlap a recent time window.
 #'
 #' @inheritParams sky_events
-#' @param mmsi Vector of MMSI numbers. Either `mmsi`, `track_id` or `area`
-#'   must be given.
+#' @param mmsi Vector of MMSI numbers. One of `mmsi`, `track_id`, `area` or
+#'   `region` must be given.
 #' @param track_id Vector of Skylight track IDs (as returned in the
 #'   `vessel_track_id` column of [sky_events()]).
 #' @param area Optional area of interest. See [sky_area()].
+#' @param region Optional Skylight region instead of `area` (regions up to
+#'   10,000 km2). See [sky_region()].
 #' @param include_gaps If `FALSE` (default), segments classified as
 #'   `time_gap` (AIS gaps) are dropped.
 #' @param as_sf If `TRUE`, return an `sf` object with LINESTRING geometries
@@ -41,27 +43,29 @@ query SearchTrackSubpaths($input: SearchTrackSubpathsInput!) {
 #' }
 #' @export
 sky_tracks <- function(period = "1d", mmsi = NULL, track_id = NULL, area = NULL,
-                       end = Sys.time(), include_gaps = FALSE, as_sf = FALSE,
+                       region = NULL, end = Sys.time(), include_gaps = FALSE, as_sf = FALSE,
                        max_records = 10000, key = NULL) {
-  if (is.null(mmsi) && is.null(track_id) && is.null(area)) {
-    stop("Provide at least one of `mmsi`, `track_id` or `area`.", call. = FALSE)
+  if (is.null(mmsi) && is.null(track_id) && is.null(area) && is.null(region)) {
+    stop("Provide at least one of `mmsi`, `track_id`, `area` or `region`.", call. = FALSE)
   }
   w <- sky_window(period, end)
-  # Segments that overlap the window: end after the window start and start
-  # before the window end.
+  # Segments that overlap the window (the API requires `timeRange`).
   input <- list(
-    endTime = list(gte = w$start_iso),
-    startTime = list(lte = w$end_iso),
+    timeRange = list(gte = w$start_iso, lte = w$end_iso),
     sortBy = "start_time",
     sortDirection = "asc"
   )
   if (!is.null(mmsi)) input$mmsi <- as_filter_values(mmsi)
   if (!is.null(track_id)) input$trackId <- as_filter_values(track_id)
   if (!is.null(area)) input$intersectsGeometry <- sky_area(area)
+  if (!is.null(region)) input$intersectsAreaId <- list(eq = resolve_region(region, key))
   if (!include_gaps) input$activityClassification <- list(neq = "time_gap")
 
-  records <- fetch_pages(tracks_query, input, "searchTrackSubpaths",
-                         max_records = max_records, key = key)
+  records <- tryCatch(
+    fetch_pages(tracks_query, input, "searchTrackSubpaths",
+                max_records = max_records, key = key),
+    error = region_area_error
+  )
   df <- records_to_df(records, list(
     mmsi = function(r) scalar(r$mmsi, NA_character_),
     track_id = function(r) scalar(r$trackId, NA_character_),
@@ -81,6 +85,11 @@ sky_tracks <- function(period = "1d", mmsi = NULL, track_id = NULL, area = NULL,
   df$start_time <- parse_time(df$start_time)
   df$end_time <- parse_time(df$end_time)
   df$path <- lapply(records, subpath_coords)
+
+  # Drop stale segments that are still open (no end time) and started
+  # before the window: they carry no positions inside it.
+  stale <- is.na(df$end_time) & df$start_time < w$start
+  df <- df[!stale, , drop = FALSE]
 
   ord <- order(df$mmsi, df$start_time)
   df <- df[ord, , drop = FALSE]

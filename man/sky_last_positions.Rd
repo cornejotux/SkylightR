@@ -7,6 +7,7 @@
 sky_last_positions(
   period = "1d",
   area = NULL,
+  region = NULL,
   mmsi = NULL,
   end = Sys.time(),
   max_records = 10000,
@@ -17,8 +18,10 @@ sky_last_positions(
 \item{period}{Time window: \code{"2h"}, \code{"6h"}, \code{"12h"}, \code{"1d"}, \code{"3d"}, or a
 number of hours. See \code{\link[=sky_window]{sky_window()}}.}
 
-\item{area}{Optional area of interest. See \code{\link[=sky_area]{sky_area()}}. Either \code{area}
-or \code{mmsi} must be given.}
+\item{area}{Optional area of interest. See \code{\link[=sky_area]{sky_area()}}.}
+
+\item{region}{Optional Skylight region instead of \code{area}. See
+\code{\link[=sky_region]{sky_region()}}. One of \code{area}, \code{region} or \code{mmsi} must be given.}
 
 \item{mmsi}{Optional vector of MMSI numbers.}
 

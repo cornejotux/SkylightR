@@ -8,6 +8,7 @@ sky_events(
   period = "1d",
   event_types = sky_event_types,
   area = NULL,
+  region = NULL,
   mmsi = NULL,
   end = Sys.time(),
   max_records = 10000,
@@ -23,6 +24,9 @@ behaviour events (\link{sky_event_types}). Use \link{sky_detection_types} or
 \code{\link[=sky_detections]{sky_detections()}} for satellite detections.}
 
 \item{area}{Optional area of interest. See \code{\link[=sky_area]{sky_area()}}.}
+
+\item{region}{Optional Skylight region instead of \code{area}: a region ID,
+an EEZ MRGID, or a row from \code{\link[=sky_regions]{sky_regions()}}. See \code{\link[=sky_region]{sky_region()}}.}
 
 \item{mmsi}{Optional vector of MMSI numbers for the main vessel.}
 
@@ -49,5 +53,8 @@ sky_events("12h", "fishing_activity_history", area = c(-76, -40, -72, -33))
 
 # All behaviour events for one vessel in the last 3 days
 sky_events("3d", mmsi = 503081880)
+
+# Events inside the Chilean EEZ (MRGID 8465)
+sky_events("1d", region = 8465)
 }
 }

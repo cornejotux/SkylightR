@@ -9,6 +9,7 @@ sky_tracks(
   mmsi = NULL,
   track_id = NULL,
   area = NULL,
+  region = NULL,
   end = Sys.time(),
   include_gaps = FALSE,
   as_sf = FALSE,
@@ -20,13 +21,16 @@ sky_tracks(
 \item{period}{Time window: \code{"2h"}, \code{"6h"}, \code{"12h"}, \code{"1d"}, \code{"3d"}, or a
 number of hours. See \code{\link[=sky_window]{sky_window()}}.}
 
-\item{mmsi}{Vector of MMSI numbers. Either \code{mmsi}, \code{track_id} or \code{area}
-must be given.}
+\item{mmsi}{Vector of MMSI numbers. One of \code{mmsi}, \code{track_id}, \code{area} or
+\code{region} must be given.}
 
 \item{track_id}{Vector of Skylight track IDs (as returned in the
 \code{vessel_track_id} column of \code{\link[=sky_events]{sky_events()}}).}
 
 \item{area}{Optional area of interest. See \code{\link[=sky_area]{sky_area()}}.}
+
+\item{region}{Optional Skylight region instead of \code{area} (regions up to
+10,000 km2). See \code{\link[=sky_region]{sky_region()}}.}
 
 \item{end}{End of the window. Defaults to now.}
 

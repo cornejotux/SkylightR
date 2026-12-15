@@ -63,7 +63,7 @@ test_that("track geometry falls back to start and end locations", {
 
 test_that("data functions validate required arguments", {
   expect_error(sky_tracks("1d"), "mmsi")
-  expect_error(sky_presence("1d"), "area")
+  expect_error(sky_presence("1d"), "region")
   expect_error(sky_last_positions("1d"), "area")
   expect_error(sky_vessels(), "mmsi")
 })

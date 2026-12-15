@@ -8,6 +8,7 @@ sky_detections(
   period = "1d",
   detection_types = sky_detection_types,
   area = NULL,
+  region = NULL,
   end = Sys.time(),
   max_records = 10000,
   key = NULL
@@ -21,6 +22,9 @@ number of hours. See \code{\link[=sky_window]{sky_window()}}.}
 (\link{sky_detection_types}).}
 
 \item{area}{Optional area of interest. See \code{\link[=sky_area]{sky_area()}}.}
+
+\item{region}{Optional Skylight region instead of \code{area}: a region ID,
+an EEZ MRGID, or a row from \code{\link[=sky_regions]{sky_regions()}}. See \code{\link[=sky_region]{sky_region()}}.}
 
 \item{end}{End of the window. Defaults to now.}
 

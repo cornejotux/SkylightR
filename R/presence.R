@@ -14,7 +14,9 @@ query AggregateTrackSubpaths($input: AggregateTrackSubpathsInput!) {
 #' the area.
 #'
 #' @inheritParams sky_events
-#' @param area Area of interest (required). See [sky_area()].
+#' @param area Area of interest. See [sky_area()].
+#' @param region Skylight region instead of `area` (regions up to
+#'   10,000 km2). See [sky_region()]. One of `area` or `region` is required.
 #' @param activity Optional activity classification to keep, for example
 #'   `"fishing"` to measure fishing presence. By default all activities
 #'   except AIS gaps (`time_gap`) are counted.
@@ -29,16 +31,20 @@ query AggregateTrackSubpaths($input: AggregateTrackSubpathsInput!) {
 #'
 #' # Vessels fishing in the last 3 days
 #' sky_presence("3d", area = c(-76, -40, -72, -33), activity = "fishing")
+#'
+#' # Vessels inside a marine protected area
+#' jf <- sky_region(name = "Archipi\u00e9lago de Juan Fern\u00e1ndez")
+#' sky_presence("3d", region = jf)
 #' }
 #' @export
-sky_presence <- function(period = "1d", area, activity = NULL, end = Sys.time(),
+sky_presence <- function(period = "1d", area = NULL, region = NULL, activity = NULL,
+                         end = Sys.time(),
                          max_vessels = 1000, key = NULL) {
-  if (missing(area) || is.null(area)) {
-    stop("`area` is required.", call. = FALSE)
+  if (is.null(area) && is.null(region)) {
+    stop("Provide `area` or `region`.", call. = FALSE)
   }
   w <- sky_window(period, end)
   base <- list(
-    intersectsGeometry = sky_area(area),
     timeRange = list(gte = w$start_iso, lte = w$end_iso),
     activityClassification = if (is.null(activity)) {
       list(neq = "time_gap")
@@ -47,10 +53,14 @@ sky_presence <- function(period = "1d", area, activity = NULL, end = Sys.time(),
     },
     groupBy = list(list(field = "mmsi", numBuckets = max_vessels))
   )
+  if (!is.null(area)) base$intersectsGeometry <- sky_area(area)
+  if (!is.null(region)) base$intersectsAreaId <- list(eq = resolve_region(region, key))
 
   run <- function(metric) {
-    res <- sky_graphql(presence_query, list(input = c(base, list(metric = metric))),
-                       key = key)$aggregateTrackSubpaths
+    res <- tryCatch(
+      sky_graphql(presence_query, list(input = c(base, list(metric = metric))), key = key),
+      error = region_area_error
+    )$aggregateTrackSubpaths
     recs <- res$records %||% list()
     data.frame(
       mmsi = vapply(recs, function(r) as.character(r$key$mmsi), character(1)),
@@ -85,8 +95,9 @@ query SearchLastKnownPositionsQuery($input: SearchLastKnownPositionsInput) {
 #' snapshot of which vessels are in an area right now.
 #'
 #' @inheritParams sky_events
-#' @param area Optional area of interest. See [sky_area()]. Either `area`
-#'   or `mmsi` must be given.
+#' @param area Optional area of interest. See [sky_area()].
+#' @param region Optional Skylight region instead of `area`. See
+#'   [sky_region()]. One of `area`, `region` or `mmsi` must be given.
 #' @param mmsi Optional vector of MMSI numbers.
 #' @param max_records Maximum number of vessels to return (at most 10,000).
 #' @return A data frame with one row per vessel: `mmsi`, `track_id`,
@@ -96,10 +107,10 @@ query SearchLastKnownPositionsQuery($input: SearchLastKnownPositionsInput) {
 #' sky_last_positions("2h", area = c(-76, -40, -72, -33))
 #' }
 #' @export
-sky_last_positions <- function(period = "1d", area = NULL, mmsi = NULL,
+sky_last_positions <- function(period = "1d", area = NULL, region = NULL, mmsi = NULL,
                                end = Sys.time(), max_records = 10000, key = NULL) {
-  if (is.null(area) && is.null(mmsi)) {
-    stop("Provide `area` or `mmsi`.", call. = FALSE)
+  if (is.null(area) && is.null(region) && is.null(mmsi)) {
+    stop("Provide `area`, `region` or `mmsi`.", call. = FALSE)
   }
   w <- sky_window(period, end)
   input <- list(
@@ -108,6 +119,7 @@ sky_last_positions <- function(period = "1d", area = NULL, mmsi = NULL,
     sortDirection = "desc"
   )
   if (!is.null(area)) input$intersectsGeometry <- sky_area(area)
+  if (!is.null(region)) input$intersectsAreaId <- list(eq = resolve_region(region, key))
   if (!is.null(mmsi)) input$mmsi <- as_filter_values(mmsi)
 
   records <- fetch_pages(last_positions_query, input, "searchLastKnownPositions",
