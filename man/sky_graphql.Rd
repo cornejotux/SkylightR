@@ -4,22 +4,21 @@
 \alias{sky_graphql}
 \title{Send a GraphQL query to the Skylight API}
 \usage{
-sky_graphql(query, variables = NULL, key = NULL)
+sky_graphql(query, variables = NULL, key = sky_auth())
 }
 \arguments{
 \item{query}{A GraphQL query string.}
 
 \item{variables}{A named list of query variables, or \code{NULL}.}
 
-\item{key}{A Skylight API key. Defaults to \code{\link[=sky_key]{sky_key()}}.}
+\item{key}{Skylight API key. Defaults to \code{\link[=sky_auth]{sky_auth()}}.}
 }
 \value{
 The \code{data} element of the response, as a list.
 }
 \description{
-Low-level function used by the rest of the package. It sends a query to
-the Skylight GraphQL endpoint, retries on transient errors and turns
-GraphQL errors into R errors.
+Low-level function used by the rest of the package. Useful to run
+queries that the package does not wrap yet.
 }
 \examples{
 \dontrun{

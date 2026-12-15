@@ -2,63 +2,77 @@
 % Please edit documentation in R/tracks.R
 \name{sky_tracks}
 \alias{sky_tracks}
-\title{Get recent AIS tracks}
+\title{Get AIS tracks}
 \usage{
 sky_tracks(
+  vessels = NULL,
+  start_date = NULL,
+  end_date = NULL,
   period = "1d",
-  mmsi = NULL,
-  track_id = NULL,
-  area = NULL,
   region = NULL,
-  end = Sys.time(),
+  region_source = NULL,
   include_gaps = FALSE,
   as_sf = FALSE,
   max_records = 10000,
-  key = NULL
+  key = sky_auth()
 )
 }
 \arguments{
-\item{period}{Time window: \code{"2h"}, \code{"6h"}, \code{"12h"}, \code{"1d"}, \code{"3d"}, or a
-number of hours. See \code{\link[=sky_window]{sky_window()}}.}
-
-\item{mmsi}{Vector of MMSI numbers. One of \code{mmsi}, \code{track_id}, \code{area} or
+\item{vessels}{Optional vector of MMSI numbers. Either \code{vessels} or
 \code{region} must be given.}
 
-\item{track_id}{Vector of Skylight track IDs (as returned in the
-\code{vessel_track_id} column of \code{\link[=sky_events]{sky_events()}}).}
+\item{start_date, end_date}{Start and end of the search, as \code{"YYYY-MM-DD"},
+\code{"YYYY-MM-DD HH:MM"} (UTC), \code{Date} or \code{POSIXct}. If \code{start_date} is not
+given, the window is the last \code{period} before \code{end_date} (default now).}
 
-\item{area}{Optional area of interest. See \code{\link[=sky_area]{sky_area()}}.}
+\item{period}{Shortcut for recent windows: \code{"2h"}, \code{"6h"}, \code{"12h"},
+\code{"1d"}, \code{"3d"} or a number of hours. Ignored when \code{start_date} is given.}
 
-\item{region}{Optional Skylight region instead of \code{area} (regions up to
-10,000 km2). See \code{\link[=sky_region]{sky_region()}}.}
+\item{region}{Area of interest. One of: an EEZ MRGID or name, an MPA
+name, a row from \code{\link[=sky_region_id]{sky_region_id()}}, an \code{sf} polygon or a bounding box
+\code{c(xmin, ymin, xmax, ymax)}.}
 
-\item{end}{End of the window. Defaults to now.}
+\item{region_source}{\code{"EEZ"}, \code{"MPA"}, \code{"TW"} or \code{"USER_SHAPEFILE"}.
+Optional: guessed from \code{region} when possible (numbers are EEZ MRGIDs,
+\code{sf} objects and bounding boxes are user shapes).}
 
 \item{include_gaps}{If \code{FALSE} (default), segments classified as
 \code{time_gap} (AIS gaps) are dropped.}
 
-\item{as_sf}{If \code{TRUE}, return an \code{sf} object with LINESTRING geometries
-(requires the \code{sf} package). Otherwise, the geometry is returned as a
-list column \code{path} of coordinate matrices (lon, lat).}
+\item{as_sf}{If \code{TRUE}, return an \code{sf} object with LINESTRING geometries.
+Otherwise the path is a list column \code{path} of (lon, lat) matrices.}
 
-\item{max_records}{Maximum number of segments to return (at most 10,000).}
+\item{max_records}{Maximum number of segments per request (at most
+10,000).}
 
-\item{key}{Skylight API key. Defaults to \code{\link[=sky_key]{sky_key()}}.}
+\item{key}{Skylight API key. Defaults to \code{\link[=sky_auth]{sky_auth()}}.}
 }
 \value{
-A data frame (or \code{sf} object) with one row per track segment,
-ordered by vessel and start time.
+A data frame (or \code{sf} object) with one row per segment: \code{ssvid}
+(MMSI), \code{track_id}, \code{subpath_id}, \code{start}, \code{end}, \code{activity},
+\code{mean_speed_kts}, \code{course}, \code{n_positions}, start and end coordinates
+and \code{path}. \code{NULL} if there are no segments.
 }
 \description{
-Skylight stores AIS tracks as \emph{segments} (subpaths): pieces of track with
-a start and end time, mean speed, number of AIS positions, a path
-geometry and an activity classification (\code{transiting}, \code{fishing},
-\code{anchored}, \code{moored}, \code{time_gap}, ...). This function returns the
-segments that overlap a recent time window.
+Returns AIS track segments overlapping a time window, for a set of
+vessels or for a region. Skylight stores tracks as segments: pieces of
+track with a start and end time, mean speed, number of AIS positions, a
+simplified path and an activity classification (\code{fishing},
+\code{transiting}, \code{anchored}, \code{moored}, \code{time_gap}, ...). \code{gfwr} has no
+equivalent function.
+}
+\details{
+Skylight only allows track searches by area for regions up to
+10,000 km² (1,000 km² for windows longer than 1 day). For larger
+regions, SkylighR first finds the vessels present in the region and then
+downloads their tracks, keeping the segments that touch the region. This
+takes longer and is limited to the 1,000 vessels with most activity in
+each part of the region.
 }
 \examples{
 \dontrun{
-tr <- sky_tracks("3d", mmsi = 503081880)
-tr_sf <- sky_tracks("12h", mmsi = 503081880, as_sf = TRUE)
+tr <- sky_tracks(vessels = 503081880, period = "3d")
+tr_sf <- sky_tracks(region = "Francisco Coloane", region_source = "MPA",
+                    period = "1d", as_sf = TRUE)
 }
 }

@@ -1,12 +1,11 @@
 fishing_event <- list(
   eventId = "e1",
   eventType = "fishing_activity_history",
-  createdAt = "2026-12-14T16:00:00.123000Z",
   start = list(time = "2026-12-14T05:45:00Z", point = list(lat = -37.1, lon = -73.7)),
-  end = list(time = "2026-12-14T15:41:39Z", point = list(lat = -38.1, lon = -73.8)),
+  end = list(time = "2026-12-14T15:45:00Z", point = list(lat = -38.1, lon = -73.8)),
   vessels = list(
     vessel0 = list(mmsi = 725000433L, name = "VESSEL A", countryCode = list("CHL"),
-                   category = "fishing", trackId = "B:1"),
+                   category = "fishing", vesselId = "725000433"),
     vessel1 = NULL
   ),
   eventDetails = list(`__typename` = "FishingEventDetails", fishingScore = 0.9)
@@ -22,22 +21,22 @@ dark_detection <- list(
                       estimatedLength = 42.5, score = 0.8)
 )
 
-test_that("events are flattened into a data frame", {
+test_that("events use gfwr-style column names and are flat", {
   df <- SkylighR:::events_to_df(list(fishing_event, dark_detection))
-  expect_equal(nrow(df), 2)
-  expect_equal(df$vessel_mmsi, c("725000433", NA))
-  expect_equal(df$vessel_flag, c("CHL", NA))
+  expect_true(all(c("start", "end", "eventId", "eventType", "lat", "lon",
+                    "vessel_name", "vessel_ssvid", "vessel_flag") %in% names(df)))
+  expect_false(any(vapply(df, is.list, logical(1))))
+  expect_equal(df$eventType, c("fishing", "sar"))
+  expect_equal(df$vessel_ssvid, c("725000433", NA))
   expect_equal(df$fishing_score, c(0.9, NA))
   expect_equal(df$detection_length_m, c(NA, 42.5))
-  expect_s3_class(df$start_time, "POSIXct")
-  expect_equal(format(df$start_time[1], "%H:%M:%S", tz = "UTC"), "05:45:00")
-  expect_true(is.na(df$end_time[2]))
+  expect_equal(df$duration_hours, c(10, NA))
+  expect_s3_class(df$start, "POSIXct")
 })
 
-test_that("empty event results return an empty data frame", {
-  df <- SkylighR:::events_to_df(list())
-  expect_equal(nrow(df), 0)
-  expect_true("event_id" %in% names(df))
+test_that("event types are validated", {
+  expect_error(sky_event(), "event_type")
+  expect_error(sky_event("GAP"), "Unknown event_type")
 })
 
 test_that("track geometry is extracted from the GeometryCollection", {
@@ -47,23 +46,33 @@ test_that("track geometry is extracted from the GeometryCollection", {
   )))
   m <- SkylighR:::subpath_coords(rec)
   expect_equal(dim(m), c(3, 2))
-  expect_equal(colnames(m), c("lon", "lat"))
   expect_equal(m[3, ], c(lon = 5, lat = 6))
 })
 
-test_that("track geometry falls back to start and end locations", {
-  rec <- list(
-    pathGeometry = list(type = "GeometryCollection", geometries = list()),
-    startLocation = list(lat = 2, lon = 1),
-    endLocation = list(lat = 4, lon = 3)
-  )
-  m <- SkylighR:::subpath_coords(rec)
-  expect_equal(unname(m), matrix(c(1, 3, 2, 4), ncol = 2))
+test_that("segments are spread over their points and gridded", {
+  w <- SkylighR:::make_window(as.POSIXct("2026-12-14 00:00", tz = "UTC"),
+                              as.POSIXct("2026-12-15 00:00", tz = "UTC"))
+  seg <- data.frame(ssvid = c("1", "2"),
+                    start = as.POSIXct(c("2026-12-14 10:00", "2026-12-14 10:00"), tz = "UTC"),
+                    end = as.POSIXct(c("2026-12-14 12:00", "2026-12-14 11:00"), tz = "UTC"))
+  seg$path <- list(matrix(c(-73.55, -73.45, -41.55, -41.55), ncol = 2),
+                   matrix(c(-73.55, -41.55), ncol = 2))
+  pts <- SkylighR:::segments_to_points(seg, w)
+  expect_equal(sum(pts$value), 3)
+  g <- SkylighR:::aggregate_grid(pts, 0.1, "DAILY", w, NULL, "Vessel Presence Hours")
+  expect_named(g, c("Lat", "Lon", "Time Range", "Vessel IDs", "Vessel Presence Hours"))
+  expect_equal(sum(g$`Vessel Presence Hours`), 3)
+  cell <- g[g$Lon == -73.6, ]
+  expect_equal(cell$`Vessel IDs`, 2)
+  expect_equal(cell$`Vessel Presence Hours`, 2)
 })
 
-test_that("data functions validate required arguments", {
-  expect_error(sky_tracks("1d"), "mmsi")
-  expect_error(sky_presence("1d"), "region")
-  expect_error(sky_last_positions("1d"), "area")
-  expect_error(sky_vessels(), "mmsi")
+test_that("grid arguments are validated", {
+  expect_error(SkylighR:::grid_resolution("MEDIUM"), "spatial_resolution")
+  expect_error(SkylighR:::check_temporal("WEEKLY"), "temporal_resolution")
+  expect_error(SkylighR:::check_group_by("COLOR", "FLAG"), "group_by")
+  expect_error(sky_ais_presence(), "region")
+  expect_error(sky_tracks(), "vessels")
+  expect_error(sky_last_positions(), "region")
+  expect_error(sky_vessel_info(), "query")
 })

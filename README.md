@@ -1,9 +1,14 @@
 # SkylighR
 
-R client for the [Skylight](https://www.skylight.global/) GraphQL API, focused
-on **near real-time** maritime data: the last 3 days, 1 day, 12 hours, 6 hours
+R client for the [Skylight](https://www.skylight.global/) API, focused on
+**near real-time** maritime data: the last 3 days, 1 day, 12 hours, 6 hours
 and 2 hours. This is the window that is not yet available from Global Fishing
 Watch.
+
+SkylighR mirrors the interface of [`gfwr`](https://github.com/GlobalFishingWatch/gfwr),
+the Global Fishing Watch R package: same function roles, same main arguments
+and the same output columns where possible, so `gfwr` code can be adapted
+with few changes.
 
 > Status: early development. Function names and outputs may still change.
 
@@ -17,120 +22,129 @@ remotes::install_github("cornejotux/SkylighR")
 ## Authentication
 
 You need a Skylight account. Create an API key in the Skylight web app
-(*User Profile > API Keys > Create new API key*) and store it in your
+(*User Profile > API Keys > Create new API key*) and add it to your
 `~/.Renviron` file (for example with `usethis::edit_r_environ()`):
 
 ```
-SKYLIGHT_API_KEY=your-key-here
+SKYLIGHT_API_KEY=your-skylight-key
+GFW_TOKEN=your-gfw-token   # optional: only for RFMOs and MPAs by WDPA ID
 ```
 
-Restart R and check that it is available:
+Restart R. Never commit your keys to a repository.
 
-```r
-library(SkylighR)
-sky_has_key()
-```
+## Equivalence with gfwr
 
-Never commit your API key to a repository.
+| gfwr | SkylighR | Notes |
+|---|---|---|
+| `gfw_auth()` | `sky_auth()` | Reads `SKYLIGHT_API_KEY` |
+| `gfw_regions()` | `sky_regions()` | EEZ, MPA and territorial seas (`"TW"`) |
+| `gfw_region_id()` | `sky_region_id()` | EEZ codes are MRGIDs, as in `gfwr`; MPAs by name |
+| `gfw_event()` | `sky_event()` | Same main arguments and core columns, flat output |
+| `gfw_vessel_info()` | `sky_vessel_info()` | One flat table instead of a list of tables |
+| `gfw_ais_presence()` | `sky_ais_presence()` | Same columns; computed from track segments (approximate) |
+| `gfw_ais_fishing_hours()` | `sky_ais_fishing_hours()` | Same columns; Skylight's fishing classification |
+| `gfw_sar_vessel_detections()` | `sky_sar_vessel_detections()` | Same columns; `matched` replaces `filter_by` |
+| `gfw_event_stats()`, `gfw_last_report()` | — | Not available |
+| — | `sky_tracks()` | AIS track segments with activity and path |
+| — | `sky_last_positions()` | Latest AIS position of each vessel |
+| — | `sky_region_geometry()`, `sky_gfw_region_geometry()` | Region outlines as `sf` |
 
-## Time windows
+Event types:
 
-Every data function takes a `period`: `"2h"`, `"6h"`, `"12h"`, `"1d"`, `"3d"`,
-or a number of hours. The window ends now unless you pass `end`.
-
-```r
-sky_window("6h")
-```
-
-## Areas
-
-Functions that take an `area` accept a bounding box
-`c(xmin, ymin, xmax, ymax)` in longitude/latitude, an `sf` polygon, or a
-GeoJSON polygon list.
-
-```r
-chile <- c(-76, -45, -70, -30)
-```
-
-### Predefined regions
-
-Skylight includes a catalogue of regions: exclusive economic zones (EEZ),
-territorial seas and marine protected areas. Instead of an `area`, you can
-pass a `region`:
-
-- an EEZ **MRGID** from Marine Regions (for example `8465` for Chile). The
-  EEZ IDs returned by `gfwr::get_region_id(region_source = "EEZ")` are
-  MRGIDs, so they work directly;
-- a Skylight region ID, or a row from `sky_regions()` / `sky_region()`.
-
-```r
-sky_regions("Juan Fern")                         # search by name
-coloane <- sky_region(name = "Francisco Coloane")  # one region
-sky_region(wdpa_id = 97, name = "Juan Fern")       # by WDPA ID (needs a name)
-
-sky_events("1d", region = 8465)                  # Chilean EEZ by MRGID
-sky_presence("3d", region = coloane)             # vessels inside the MPA
-```
-
-Track and presence queries by `region` only work for regions up to
-10,000 km². For larger regions (such as a full EEZ), use an `area`
-polygon or bounding box.
-
-## Functions
-
-| Function | What it returns |
+| gfwr | SkylighR |
 |---|---|
-| `sky_events()` | Behaviour events: fishing, standard and dark rendezvous, speed range, area entries |
-| `sky_detections()` | Satellite vessel detections: Sentinel-1 (SAR), Sentinel-2, Landsat, VIIRS |
-| `sky_tracks()` | AIS track segments with activity (fishing, transiting, ...) and path geometry |
-| `sky_presence()` | Vessels present in an area, with number of track segments and AIS positions |
-| `sky_last_positions()` | Latest AIS position of each vessel seen in the window |
-| `sky_vessels()` | Vessel identity: name, flag, type, gear, size, owner |
-| `sky_regions()`, `sky_region()` | Predefined EEZs, territorial seas and marine protected areas |
+| `FISHING`, `ENCOUNTER`, `PORT_VISIT` | Same names |
+| `LOITERING`, `GAP` | Not available |
+| — | `DARK_ENCOUNTER`, `SPEED_RANGE`, `AOI_VISIT`, `SAR`, `OPTICAL`, `VIIRS` |
+
+The full equivalence, including arguments and output columns, is in the
+package help: `?gfwr_equivalents`.
+
+### What is the same and what changes
+
+- `start_date` and `end_date` work as in `gfwr` and also accept times
+  (`"2026-12-15 06:00"`, UTC). When `start_date` is not given, `period`
+  (`"2h"`, `"6h"`, `"12h"`, `"1d"`, `"3d"`) sets a window ending now.
+- `region` and `region_source` work as in `gfwr`. `region_source` is optional
+  when it can be guessed: a number is an EEZ MRGID, an `sf` object or a
+  bounding box `c(xmin, ymin, xmax, ymax)` is a user shape.
+- `vessels` takes MMSI numbers instead of GFW vessel IDs.
+- Outputs are flat data frames: no list columns.
+
+## Regions
+
+```r
+sky_region_id("Chile", "EEZ")             # MRGID 8465, same as gfwr
+sky_region_id("Francisco Coloane", "MPA")
+sky_regions("MPA", name = "Juan Fern")
+```
+
+Regions that Skylight does not have, **RFMOs** and **MPAs given by WDPA ID**
+(the MPA codes used by `gfwr`), are downloaded from the Global Fishing Watch
+API and sent to Skylight as polygons. This needs a `GFW_TOKEN`.
+
+```r
+sky_event("FISHING", period = "12h", region = "SPRFMO", region_source = "RFMO")
+sky_event("SAR", period = "3d", region = 555745302, region_source = "MPA")
+```
+
+Any `sf` polygon also works, for example one from `gfwr`, `mregions2`,
+`wdpar` or your own shapefile.
 
 ## Examples
 
 ```r
 library(SkylighR)
-chile <- c(-76, -45, -70, -30)
 
-# Fishing events in the last 12 hours
-fishing <- sky_events("12h", "fishing_activity_history", area = chile)
+# Fishing events in the Chilean EEZ in the last 12 hours
+fishing <- sky_event("FISHING", period = "12h", region = 8465, region_source = "EEZ")
 
-# Satellite detections in the last 3 days (dark vessels have no MMSI)
-det <- sky_detections("3d", area = chile)
-dark <- det[is.na(det$vessel_mmsi), ]
+# Encounters of Chinese-flagged vessels between two dates
+enc <- sky_event("ENCOUNTER", start_date = "2026-12-13", end_date = "2026-12-15",
+                 flags = "CHN")
 
-# Vessels present in the last 6 hours, with their details
-present <- sky_presence("6h", area = chile)
-info <- sky_vessels(mmsi = present$mmsi)
-present <- merge(present, info, by = "mmsi", all.x = TRUE)
+# Dark vessels: radar detections without AIS in an MPA
+sar <- sky_event("SAR", period = "3d", region = "Francisco Coloane",
+                 region_source = "MPA")
+dark <- sar[is.na(sar$vessel_ssvid), ]
 
-# Snapshot of the last 2 hours
-now <- sky_last_positions("2h", area = chile)
+# Vessel presence and fishing hours on a 0.1 degree grid
+presence <- sky_ais_presence(temporal_resolution = "HOURLY", period = "6h",
+                             region = "Francisco Coloane", region_source = "MPA")
+fishing_hours <- sky_ais_fishing_hours(period = "3d", region = 8465,
+                                       group_by = "FLAG")
 
-# Track of one vessel over the last day, as sf lines
-track <- sky_tracks("1d", mmsi = present$mmsi[1], as_sf = TRUE)
-plot(track["activity"])
+# SAR detections not matched to AIS, per cell
+dark_grid <- sky_sar_vessel_detections(period = "3d", region = 8465, matched = FALSE)
+
+# Vessel identity
+sky_vessel_info("STRIKER")
+sky_vessel_info(mmsi = unique(fishing$vessel_ssvid))
+
+# Tracks and latest positions
+track <- sky_tracks(vessels = 503081880, period = "3d", as_sf = TRUE)
+now <- sky_last_positions(period = "2h", region = 8465)
 ```
 
 ## Notes and limitations
 
-- A single search returns at most 10,000 records. If a query hits that
-  limit you get a warning: use a shorter period or a smaller area.
-- Tracks are returned as segments, not individual AIS positions. Each
-  segment has a simplified path, a mean speed and the number of positions
-  it contains.
-- `sky_presence()` counts the track segments that intersect the area, so
-  a segment that is only partly inside the area is counted in full.
-- The `fishing` activity of track segments and the `fishing_activity_history`
-  events come from different Skylight classifications and won't always
-  match.
-- Track and presence functions use queries from the Skylight web app that
-  are not part of the public API documentation, so they may change without
-  notice.
-- Skylight data is stored for 540 days, but this package is designed for
-  the most recent days. For historical analysis, use Global Fishing Watch.
+- Presence and fishing hours are **computed by SkylighR** from AIS track
+  segments, because Skylight does not provide gridded data. Each segment's
+  duration is spread over the points of its simplified path. Results are an
+  approximation and will differ from GFW's.
+- Skylight's fishing classification is not GFW's apparent fishing model.
+- A single search returns at most 10,000 records. You get a warning when a
+  query hits that limit.
+- Track searches by area only work for areas up to 10,000 km² (1,000 km²
+  for windows longer than 1 day). For larger regions SkylighR finds the
+  vessels present first and then downloads their tracks: this is slower and
+  limited to the 1,000 most active vessels per part of the region.
+- Skylight only accepts simple polygons. Multipolygons are split and queried
+  part by part, and detailed outlines are simplified for the query; results
+  are clipped to the real outline.
+- Regions that cross the antimeridian (180°) may not be handled correctly.
+- Tracks, presence and regions use Skylight queries that are not part of its
+  public API documentation, so they may change without notice.
 
 ## Disclaimer
 

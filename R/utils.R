@@ -83,3 +83,20 @@ fetch_pages <- function(query, input, field, max_records = 10000,
   attr(records, "total") <- total
   records
 }
+
+# Run a paginated search once per region part (Skylight only accepts simple
+# polygons) and combine the results without duplicates.
+fetch_by_region <- function(query, input, field, reg, id_field, max_records = 10000,
+                            page_size = 1000, key = NULL) {
+  out <- list()
+  seen <- character(0)
+  for (f in region_filters(reg)) {
+    recs <- fetch_pages(query, utils::modifyList(input, f), field,
+                        max_records = max_records, page_size = page_size, key = key)
+    ids <- vapply(recs, function(r) as.character(r[[id_field]] %||% NA), character(1))
+    new <- is.na(ids) | !ids %in% seen
+    out <- c(out, recs[new])
+    seen <- c(seen, ids[new])
+  }
+  out
+}

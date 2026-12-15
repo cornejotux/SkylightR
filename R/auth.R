@@ -1,51 +1,34 @@
-#' Set or get the Skylight API key
+#' Get your Skylight API key
 #'
-#' The Skylight API authenticates with a personal API key, created in the
-#' Skylight web app under *Profile > API Keys*. The key is read from the
-#' `SKYLIGHT_API_KEY` environment variable. The recommended way to store it
-#' is in your `~/.Renviron` file (for example with
-#' `usethis::edit_r_environ()`), so it never ends up in your scripts or in
-#' version control.
+#' Reads the Skylight API key from the `SKYLIGHT_API_KEY` environment
+#' variable, the same way `gfwr::gfw_auth()` reads `GFW_TOKEN`. Create a key
+#' in the Skylight web app (*User Profile > API Keys*) and add it to your
+#' `~/.Renviron` file (for example with `usethis::edit_r_environ()`):
 #'
-#' @param key A Skylight API key. If `NULL`, the key is read from the
-#'   `SKYLIGHT_API_KEY` environment variable.
-#' @return `sky_set_key()` invisibly returns `TRUE`. `sky_key()` returns the
-#'   key as a string, or throws an error if none is set.
+#' ```
+#' SKYLIGHT_API_KEY=your-key-here
+#' ```
+#'
+#' Then restart R. Never commit your key to a repository.
+#'
+#' @return The API key, as a string. Throws an error if it is not set.
 #' @examples
 #' \dontrun{
-#' sky_set_key("my-api-key") # current session only
-#' sky_key()
+#' key <- sky_auth()
 #' }
 #' @export
-sky_set_key <- function(key) {
-  if (!is.character(key) || length(key) != 1 || !nzchar(key)) {
-    stop("`key` must be a single non-empty string.", call. = FALSE)
-  }
-  Sys.setenv(SKYLIGHT_API_KEY = key)
-  invisible(TRUE)
-}
-
-#' @rdname sky_set_key
-#' @export
-sky_key <- function(key = NULL) {
-  if (!is.null(key)) {
-    return(key)
-  }
+sky_auth <- function() {
   key <- Sys.getenv("SKYLIGHT_API_KEY")
   if (!nzchar(key)) {
     stop(
-      "No Skylight API key found. Set the SKYLIGHT_API_KEY environment ",
-      "variable (for example in ~/.Renviron) or call sky_set_key().",
+      "No Skylight API key found. Add SKYLIGHT_API_KEY=your-key to your ",
+      "~/.Renviron file (usethis::edit_r_environ()) and restart R.",
       call. = FALSE
     )
   }
   key
 }
 
-#' Check whether a Skylight API key is available
-#'
-#' @return `TRUE` if `SKYLIGHT_API_KEY` is set, `FALSE` otherwise.
-#' @export
 sky_has_key <- function() {
   nzchar(Sys.getenv("SKYLIGHT_API_KEY"))
 }

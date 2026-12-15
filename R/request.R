@@ -4,31 +4,30 @@ sky_base_url <- function() {
 
 #' Send a GraphQL query to the Skylight API
 #'
-#' Low-level function used by the rest of the package. It sends a query to
-#' the Skylight GraphQL endpoint, retries on transient errors and turns
-#' GraphQL errors into R errors.
+#' Low-level function used by the rest of the package. Useful to run
+#' queries that the package does not wrap yet.
 #'
 #' @param query A GraphQL query string.
 #' @param variables A named list of query variables, or `NULL`.
-#' @param key A Skylight API key. Defaults to [sky_key()].
+#' @param key Skylight API key. Defaults to [sky_auth()].
 #' @return The `data` element of the response, as a list.
 #' @examples
 #' \dontrun{
 #' sky_graphql("{ __typename }")
 #' }
 #' @export
-sky_graphql <- function(query, variables = NULL, key = NULL) {
+sky_graphql <- function(query, variables = NULL, key = sky_auth()) {
   body <- list(query = query)
   if (!is.null(variables)) {
     body$variables <- variables
   }
 
   req <- httr2::request(sky_base_url())
-  req <- httr2::req_auth_bearer_token(req, sky_key(key))
+  req <- httr2::req_auth_bearer_token(req, key)
   req <- httr2::req_user_agent(req, "SkylighR (https://github.com/cornejotux/SkylighR)")
-  req <- httr2::req_body_json(req, body, auto_unbox = TRUE, null = "null")
+  req <- httr2::req_body_json(req, body, auto_unbox = TRUE, null = "null", digits = NA)
   req <- httr2::req_retry(req, max_tries = 3)
-  # Let us read the GraphQL error message instead of a bare HTTP error.
+  # Read the GraphQL error message instead of a bare HTTP error.
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
 
   resp <- httr2::req_perform(req)

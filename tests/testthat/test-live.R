@@ -1,34 +1,39 @@
-# These tests call the real Skylight API. They only run when a
+# These tests call the real Skylight API. They run only when a
 # SKYLIGHT_API_KEY is available and are skipped on CRAN.
 
 skip_live <- function() {
   skip_on_cran()
-  skip_if_not(sky_has_key(), "SKYLIGHT_API_KEY not set")
+  skip_if_not(SkylighR:::sky_has_key(), "SKYLIGHT_API_KEY not set")
 }
 
-chile <- c(-76, -45, -70, -30)
-
-test_that("sky_events returns recent events", {
+test_that("regions are found by MRGID and name", {
   skip_live()
-  ev <- sky_events("12h", "fishing_activity_history", max_records = 50)
-  expect_s3_class(ev, "data.frame")
-  expect_true(all(ev$event_type == "fishing_activity_history"))
-  expect_true(all(ev$start_time >= Sys.time() - 12 * 3600 - 60))
+  eez <- sky_region_id(8465, "EEZ")
+  expect_equal(eez$label, "Chile")
+  mpa <- sky_region_id("Francisco Coloane", "MPA")
+  expect_true("Francisco Coloane" %in% mpa$label)
 })
 
-test_that("sky_presence and sky_last_positions return vessels in an area", {
+test_that("sky_event returns recent events in gfwr format", {
   skip_live()
-  pr <- sky_presence("6h", area = chile, max_vessels = 20)
-  expect_named(pr, c("mmsi", "n_segments", "n_positions"))
-  lp <- sky_last_positions("2h", area = chile, max_records = 20)
-  expect_true(all(lp$lat >= -45 & lp$lat <= -30))
+  ev <- sky_event("FISHING", period = "12h", max_records = 50, quiet = TRUE)
+  skip_if(is.null(ev), "No fishing events in the last 12 hours")
+  expect_true(all(ev$eventType == "fishing"))
+  expect_true(all(ev$start >= Sys.time() - 12 * 3600 - 60))
 })
 
-test_that("sky_tracks returns segments with geometry", {
+test_that("presence and tracks work for an MPA", {
   skip_live()
-  lp <- sky_last_positions("2h", area = chile, max_records = 1)
-  skip_if(nrow(lp) == 0, "No vessels found")
-  tr <- sky_tracks("1d", mmsi = lp$mmsi[1])
-  expect_true(all(tr$mmsi == lp$mmsi[1]))
+  pr <- sky_ais_presence(period = "1d", region = "Francisco Coloane", region_source = "MPA")
+  skip_if(is.null(pr), "No vessels in the MPA")
+  expect_named(pr, c("Lat", "Lon", "Time Range", "Vessel IDs", "Vessel Presence Hours"))
+  tr <- sky_tracks(region = "Francisco Coloane", region_source = "MPA", period = "1d")
   expect_true(is.list(tr$path))
+})
+
+test_that("GFW region outlines can be used", {
+  skip_live()
+  skip_if(!nzchar(Sys.getenv("GFW_TOKEN")), "GFW_TOKEN not set")
+  g <- sky_gfw_region_geometry(555790086, "MPA")
+  expect_s3_class(g, "sfc")
 })

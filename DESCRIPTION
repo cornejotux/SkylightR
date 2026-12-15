@@ -8,8 +8,9 @@ Authors@R:
 Description: Client for the Skylight GraphQL API focused on the most recent
     days of maritime activity (last 3 days, 1 day, 12, 6 and 2 hours), the
     window that is not yet available from Global Fishing Watch. Provides
-    helpers to authenticate, build recent time windows and query events,
-    satellite detections, vessels and tracks.
+    functions that mirror the 'gfwr' package (events, vessel information,
+    AIS presence, apparent fishing hours and SAR detections), plus AIS tracks
+    and last known positions.
 License: MIT + file LICENSE
 Encoding: UTF-8
 Roxygen: list(markdown = TRUE)
@@ -18,9 +19,11 @@ Depends:
     R (>= 4.1.0)
 Imports:
     httr2,
+    jsonlite,
+    sf,
+    stats,
     utils
 Suggests:
-    sf,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 URL: https://github.com/cornejotux/SkylighR

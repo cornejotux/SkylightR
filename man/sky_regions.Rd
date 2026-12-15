@@ -2,34 +2,35 @@
 % Please edit documentation in R/regions.R
 \name{sky_regions}
 \alias{sky_regions}
-\title{Search Skylight regions}
+\title{List the regions available in Skylight}
 \usage{
-sky_regions(name = NULL, type = NULL, max_records = 100, key = NULL)
+sky_regions(region_source = "EEZ", name = NULL, key = sky_auth())
 }
 \arguments{
+\item{region_source}{\code{"EEZ"}, \code{"MPA"} or \code{"TW"} (territorial seas).}
+
 \item{name}{Optional text to match in the region name (case-insensitive,
-partial match).}
+partial match). Skylight has more than 22,000 protected areas, so for
+\code{"MPA"} without a \code{name} only the large MPAs curated by Skylight are
+returned.}
 
-\item{type}{Optional region type(s); see \link{sky_region_types}.}
-
-\item{max_records}{Maximum number of regions to return.}
-
-\item{key}{Skylight API key. Defaults to \code{\link[=sky_key]{sky_key()}}.}
+\item{key}{Skylight API key. Defaults to \code{\link[=sky_auth]{sky_auth()}}.}
 }
 \value{
-A data frame with \code{region_id}, \code{name}, \code{type}, \code{mrgid} (EEZ),
-\code{wdpa_id} (protected areas), \code{sovereign}, \code{designation}, \code{no_take},
-\code{status} and \code{area_km2}.
+A data frame with \code{id} (the MRGID for EEZs, the WDPA ID for
+protected areas, as in \code{gfwr}), \code{label} (name), \code{region_id} (Skylight
+ID), \code{type}, \code{sovereign}, \code{designation} and \code{area_km2}.
 }
 \description{
-Skylight includes a catalogue of predefined regions: exclusive economic
-zones, territorial seas and marine protected areas. Their \code{region_id} can
-be passed as \code{region} to the data functions, so you don't need to supply
-a polygon.
+Equivalent to \code{gfwr::gfw_regions()}. Skylight includes exclusive
+economic zones, marine protected areas and territorial seas. RFMO areas
+are not in Skylight, but data functions accept \code{region_source = "RFMO"}
+and download the outline from Global Fishing Watch (see
+\code{\link[=sky_gfw_region_geometry]{sky_gfw_region_geometry()}}).
 }
 \examples{
 \dontrun{
-sky_regions("Juan Fern")
-sky_regions("Chile", type = "EEZ")
+sky_regions("EEZ")
+sky_regions("MPA", name = "Juan Fern")
 }
 }
