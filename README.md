@@ -5,9 +5,7 @@ on **near real-time** maritime data: the last 3 days, 1 day, 12 hours, 6 hours
 and 2 hours. This is the window that is not yet available from Global Fishing
 Watch.
 
-> Status: early development. The core (authentication, requests and time
-> windows) is in place. Functions for events, satellite detections, vessels,
-> tracks and presence are being added.
+> Status: early development. Function names and outputs may still change.
 
 ## Installation
 
@@ -18,8 +16,9 @@ remotes::install_github("cornejotux/SkylighR")
 
 ## Authentication
 
-Create an API key in the Skylight web app (*Profile > API Keys*) and store it
-in your `~/.Renviron` file:
+You need a Skylight account. Create an API key in the Skylight web app
+(*User Profile > API Keys > Create new API key*) and store it in your
+`~/.Renviron` file (for example with `usethis::edit_r_environ()`):
 
 ```
 SKYLIGHT_API_KEY=your-key-here
@@ -36,24 +35,79 @@ Never commit your API key to a repository.
 
 ## Time windows
 
-```r
-sky_window("6h")   # last 6 hours
-sky_window("3d")   # last 3 days
-```
-
-Supported periods: `"2h"`, `"6h"`, `"12h"`, `"1d"`, `"3d"`, or any number of
-hours.
-
-## Exploring the API
+Every data function takes a `period`: `"2h"`, `"6h"`, `"12h"`, `"1d"`, `"3d"`,
+or a number of hours. The window ends now unless you pass `end`.
 
 ```r
-sky_queries()   # lists the queries available to your account
+sky_window("6h")
 ```
 
-## Planned
+## Areas
 
-- `sky_events()`: fishing, rendezvous, speed range and area entry events.
-- `sky_detections()`: satellite vessel detections (SAR, optical, VIIRS).
-- `sky_vessels()`: vessel search and details.
-- `sky_tracks()`: AIS tracks.
-- `sky_presence()`: vessel presence in an area.
+Functions that take an `area` accept a bounding box
+`c(xmin, ymin, xmax, ymax)` in longitude/latitude, an `sf` polygon, or a
+GeoJSON polygon list.
+
+```r
+chile <- c(-76, -45, -70, -30)
+```
+
+## Functions
+
+| Function | What it returns |
+|---|---|
+| `sky_events()` | Behaviour events: fishing, standard and dark rendezvous, speed range, area entries |
+| `sky_detections()` | Satellite vessel detections: Sentinel-1 (SAR), Sentinel-2, Landsat, VIIRS |
+| `sky_tracks()` | AIS track segments with activity (fishing, transiting, ...) and path geometry |
+| `sky_presence()` | Vessels present in an area, with number of track segments and AIS positions |
+| `sky_last_positions()` | Latest AIS position of each vessel seen in the window |
+| `sky_vessels()` | Vessel identity: name, flag, type, gear, size, owner |
+
+## Examples
+
+```r
+library(SkylighR)
+chile <- c(-76, -45, -70, -30)
+
+# Fishing events in the last 12 hours
+fishing <- sky_events("12h", "fishing_activity_history", area = chile)
+
+# Satellite detections in the last 3 days (dark vessels have no MMSI)
+det <- sky_detections("3d", area = chile)
+dark <- det[is.na(det$vessel_mmsi), ]
+
+# Vessels present in the last 6 hours, with their details
+present <- sky_presence("6h", area = chile)
+info <- sky_vessels(mmsi = present$mmsi)
+present <- merge(present, info, by = "mmsi", all.x = TRUE)
+
+# Snapshot of the last 2 hours
+now <- sky_last_positions("2h", area = chile)
+
+# Track of one vessel over the last day, as sf lines
+track <- sky_tracks("1d", mmsi = present$mmsi[1], as_sf = TRUE)
+plot(track["activity"])
+```
+
+## Notes and limitations
+
+- A single search returns at most 10,000 records. If a query hits that
+  limit you get a warning: use a shorter period or a smaller area.
+- Tracks are returned as segments, not individual AIS positions. Each
+  segment has a simplified path, a mean speed and the number of positions
+  it contains.
+- `sky_presence()` counts the track segments that intersect the area, so
+  a segment that is only partly inside the area is counted in full.
+- The `fishing` activity of track segments and the `fishing_activity_history`
+  events come from different Skylight classifications and won't always
+  match.
+- Track and presence functions use queries from the Skylight web app that
+  are not part of the public API documentation, so they may change without
+  notice.
+- Skylight data is stored for 540 days, but this package is designed for
+  the most recent days. For historical analysis, use Global Fishing Watch.
+
+## Disclaimer
+
+Always check the results against the source and review the code before
+using it in production.

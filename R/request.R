@@ -47,5 +47,3 @@ sky_graphql <- function(query, variables = NULL, key = NULL) {
   }
   parsed$data
 }
-
-`%||%` <- function(x, y) if (is.null(x)) y else x
