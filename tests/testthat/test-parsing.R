@@ -22,7 +22,7 @@ dark_detection <- list(
 )
 
 test_that("events use gfwr-style column names and are flat", {
-  df <- SkylighR:::events_to_df(list(fishing_event, dark_detection))
+  df <- SkylightR:::events_to_df(list(fishing_event, dark_detection))
   expect_true(all(c("start", "end", "eventId", "eventType", "lat", "lon",
                     "vessel_name", "vessel_ssvid", "vessel_flag") %in% names(df)))
   expect_false(any(vapply(df, is.list, logical(1))))
@@ -44,22 +44,22 @@ test_that("track geometry is extracted from the GeometryCollection", {
     list(type = "Point", coordinates = list(1, 2)),
     list(type = "LineString", coordinates = list(list(1, 2), list(3, 4), list(5, 6)))
   )))
-  m <- SkylighR:::subpath_coords(rec)
+  m <- SkylightR:::subpath_coords(rec)
   expect_equal(dim(m), c(3, 2))
   expect_equal(m[3, ], c(lon = 5, lat = 6))
 })
 
 test_that("segments are spread over their points and gridded", {
-  w <- SkylighR:::make_window(as.POSIXct("2026-12-14 00:00", tz = "UTC"),
+  w <- SkylightR:::make_window(as.POSIXct("2026-12-14 00:00", tz = "UTC"),
                               as.POSIXct("2026-12-15 00:00", tz = "UTC"))
   seg <- data.frame(ssvid = c("1", "2"),
                     start = as.POSIXct(c("2026-12-14 10:00", "2026-12-14 10:00"), tz = "UTC"),
                     end = as.POSIXct(c("2026-12-14 12:00", "2026-12-14 11:00"), tz = "UTC"))
   seg$path <- list(matrix(c(-73.55, -73.45, -41.55, -41.55), ncol = 2),
                    matrix(c(-73.55, -41.55), ncol = 2))
-  pts <- SkylighR:::segments_to_points(seg, w)
+  pts <- SkylightR:::segments_to_points(seg, w)
   expect_equal(sum(pts$value), 3)
-  g <- SkylighR:::aggregate_grid(pts, 0.1, "DAILY", w, NULL, "Vessel Presence Hours")
+  g <- SkylightR:::aggregate_grid(pts, 0.1, "DAILY", w, NULL, "Vessel Presence Hours")
   expect_named(g, c("Lat", "Lon", "Time Range", "Vessel IDs", "Vessel Presence Hours"))
   expect_equal(sum(g$`Vessel Presence Hours`), 3)
   cell <- g[g$Lon == -73.6, ]
@@ -68,9 +68,9 @@ test_that("segments are spread over their points and gridded", {
 })
 
 test_that("grid arguments are validated", {
-  expect_error(SkylighR:::grid_resolution("MEDIUM"), "spatial_resolution")
-  expect_error(SkylighR:::check_temporal("WEEKLY"), "temporal_resolution")
-  expect_error(SkylighR:::check_group_by("COLOR", "FLAG"), "group_by")
+  expect_error(SkylightR:::grid_resolution("MEDIUM"), "spatial_resolution")
+  expect_error(SkylightR:::check_temporal("WEEKLY"), "temporal_resolution")
+  expect_error(SkylightR:::check_group_by("COLOR", "FLAG"), "group_by")
   expect_error(sky_ais_presence(), "region")
   expect_error(sky_tracks(), "vessels")
   expect_error(sky_last_positions(), "region")

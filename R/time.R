@@ -1,4 +1,4 @@
-#' Recent periods supported by SkylighR
+#' Recent periods supported by SkylightR
 #'
 #' Shortcuts for the time windows the package is designed for.
 #' @export

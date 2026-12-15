@@ -9,7 +9,7 @@ gfw_region_datasets <- c(
 #' Downloads the outline of a Global Fishing Watch region (EEZ, MPA or
 #' RFMO) from the GFW API, using the same codes as
 #' `gfwr::gfw_region_id()`. The result can be passed as `region` to any
-#' SkylighR function, which is how regions that Skylight does not have (for
+#' SkylightR function, which is how regions that Skylight does not have (for
 #' example RFMOs, or MPAs identified by WDPA ID) can be queried.
 #'
 #' You don't usually need to call this directly: data functions call it
@@ -49,7 +49,7 @@ sky_gfw_region_geometry <- function(region, region_source,
   req <- httr2::req_url_path_append(req, gfw_region_datasets[[region_source]],
                                     "context-layers", as.character(region))
   req <- httr2::req_auth_bearer_token(req, gfw_token)
-  req <- httr2::req_user_agent(req, "SkylighR (https://github.com/cornejotux/SkylighR)")
+  req <- httr2::req_user_agent(req, "SkylightR (https://github.com/cornejotux/SkylightR)")
   req <- httr2::req_retry(req, max_tries = 3)
   req <- httr2::req_error(req, is_error = function(resp) FALSE)
   resp <- httr2::req_perform(req)

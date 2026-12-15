@@ -3,16 +3,16 @@
 \name{gfwr_equivalents}
 \alias{gfwr_equivalents}
 \alias{gfwr}
-\title{Equivalence between gfwr and SkylighR}
+\title{Equivalence between gfwr and SkylightR}
 \description{
-SkylighR mirrors the interface of \code{gfwr}, the Global Fishing Watch R
+SkylightR mirrors the interface of \code{gfwr}, the Global Fishing Watch R
 package, so that code written for \code{gfwr} can be adapted with few
 changes. GFW data covers the historical record; Skylight covers the most
 recent days (last 2 hours to 3 days), which GFW does not have yet.
 }
 \section{Functions}{
 \tabular{lll}{
-   gfwr \tab SkylighR \tab Notes \cr
+   gfwr \tab SkylightR \tab Notes \cr
    \code{gfw_auth()} \tab \code{\link[=sky_auth]{sky_auth()}} \tab Reads \code{SKYLIGHT_API_KEY} from \code{.Renviron}. \cr
    \code{gfw_regions()} \tab \code{\link[=sky_regions]{sky_regions()}} \tab EEZ, MPA and territorial seas (\code{"TW"}). No RFMOs in Skylight. \cr
    \code{gfw_region_id()} \tab \code{\link[=sky_region_id]{sky_region_id()}} \tab EEZ codes are MRGIDs, as in \code{gfwr}. MPAs by name only. \cr
@@ -56,7 +56,7 @@ the GFW API (needs \code{GFW_TOKEN}) and sent to Skylight.
 
 \section{Event types}{
 \tabular{ll}{
-   gfwr \code{event_type} \tab SkylighR \code{event_type} \cr
+   gfwr \code{event_type} \tab SkylightR \code{event_type} \cr
    \code{FISHING} \tab \code{FISHING} \cr
    \code{ENCOUNTER} \tab \code{ENCOUNTER} (both vessels with AIS) \cr
    \code{PORT_VISIT} \tab \code{PORT_VISIT} \cr
@@ -87,7 +87,7 @@ as in \code{gfwr}'s \code{selfReportedInfo}, plus type, gear, size and owner.
 \itemize{
 \item Searches return at most 10,000 records.
 \item Track searches by area only work for areas up to 10,000 km² (1,000 km²
-for windows longer than 1 day). For larger regions, SkylighR finds the
+for windows longer than 1 day). For larger regions, SkylightR finds the
 vessels present first and then downloads their tracks, which is slower
 and limited to the 1,000 most active vessels per part of the region.
 \item Only simple polygons are accepted: multipolygons are split and queried

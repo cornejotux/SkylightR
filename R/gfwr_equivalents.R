@@ -1,13 +1,13 @@
-#' Equivalence between gfwr and SkylighR
+#' Equivalence between gfwr and SkylightR
 #'
-#' SkylighR mirrors the interface of `gfwr`, the Global Fishing Watch R
+#' SkylightR mirrors the interface of `gfwr`, the Global Fishing Watch R
 #' package, so that code written for `gfwr` can be adapted with few
 #' changes. GFW data covers the historical record; Skylight covers the most
 #' recent days (last 2 hours to 3 days), which GFW does not have yet.
 #'
 #' @section Functions:
 #'
-#' | gfwr | SkylighR | Notes |
+#' | gfwr | SkylightR | Notes |
 #' |---|---|---|
 #' | `gfw_auth()` | [sky_auth()] | Reads `SKYLIGHT_API_KEY` from `.Renviron`. |
 #' | `gfw_regions()` | [sky_regions()] | EEZ, MPA and territorial seas (`"TW"`). No RFMOs in Skylight. |
@@ -47,7 +47,7 @@
 #'
 #' @section Event types:
 #'
-#' | gfwr `event_type` | SkylighR `event_type` |
+#' | gfwr `event_type` | SkylightR `event_type` |
 #' |---|---|
 #' | `FISHING` | `FISHING` |
 #' | `ENCOUNTER` | `ENCOUNTER` (both vessels with AIS) |
@@ -73,7 +73,7 @@
 #'
 #' * Searches return at most 10,000 records.
 #' * Track searches by area only work for areas up to 10,000 km² (1,000 km²
-#'   for windows longer than 1 day). For larger regions, SkylighR finds the
+#'   for windows longer than 1 day). For larger regions, SkylightR finds the
 #'   vessels present first and then downloads their tracks, which is slower
 #'   and limited to the 1,000 most active vessels per part of the region.
 #' * Only simple polygons are accepted: multipolygons are split and queried

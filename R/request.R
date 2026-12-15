@@ -1,5 +1,5 @@
 sky_base_url <- function() {
-  getOption("skylighr.base_url", "https://api.skylight.earth/graphql")
+  getOption("skylightr.base_url", "https://api.skylight.earth/graphql")
 }
 
 #' Send a GraphQL query to the Skylight API
@@ -24,7 +24,7 @@ sky_graphql <- function(query, variables = NULL, key = sky_auth()) {
 
   req <- httr2::request(sky_base_url())
   req <- httr2::req_auth_bearer_token(req, key)
-  req <- httr2::req_user_agent(req, "SkylighR (https://github.com/cornejotux/SkylighR)")
+  req <- httr2::req_user_agent(req, "SkylightR (https://github.com/cornejotux/SkylightR)")
   req <- httr2::req_body_json(req, body, auto_unbox = TRUE, null = "null", digits = NA)
   req <- httr2::req_retry(req, max_tries = 3)
   # Read the GraphQL error message instead of a bare HTTP error.

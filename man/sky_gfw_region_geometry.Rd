@@ -26,7 +26,7 @@ An \code{sfc} polygon or multipolygon in WGS84.
 Downloads the outline of a Global Fishing Watch region (EEZ, MPA or
 RFMO) from the GFW API, using the same codes as
 \code{gfwr::gfw_region_id()}. The result can be passed as \code{region} to any
-SkylighR function, which is how regions that Skylight does not have (for
+SkylightR function, which is how regions that Skylight does not have (for
 example RFMOs, or MPAs identified by WDPA ID) can be queried.
 }
 \details{

@@ -1,11 +1,11 @@
-# SkylighR
+# SkylightR
 
 R client for the [Skylight](https://www.skylight.global/) API, focused on
 **near real-time** maritime data: the last 3 days, 1 day, 12 hours, 6 hours
 and 2 hours. This is the window that is not yet available from Global Fishing
 Watch.
 
-SkylighR mirrors the interface of [`gfwr`](https://github.com/GlobalFishingWatch/gfwr),
+SkylightR mirrors the interface of [`gfwr`](https://github.com/GlobalFishingWatch/gfwr),
 the Global Fishing Watch R package: same function roles, same main arguments
 and the same output columns where possible, so `gfwr` code can be adapted
 with few changes.
@@ -16,7 +16,7 @@ with few changes.
 
 ```r
 # install.packages("remotes")
-remotes::install_github("cornejotux/SkylighR")
+remotes::install_github("cornejotux/SkylightR")
 ```
 
 ## Authentication
@@ -34,7 +34,7 @@ Restart R. Never commit your keys to a repository.
 
 ## Equivalence with gfwr
 
-| gfwr | SkylighR | Notes |
+| gfwr | SkylightR | Notes |
 |---|---|---|
 | `gfw_auth()` | `sky_auth()` | Reads `SKYLIGHT_API_KEY` |
 | `gfw_regions()` | `sky_regions()` | EEZ, MPA and territorial seas (`"TW"`) |
@@ -51,7 +51,7 @@ Restart R. Never commit your keys to a repository.
 
 Event types:
 
-| gfwr | SkylighR |
+| gfwr | SkylightR |
 |---|---|
 | `FISHING`, `ENCOUNTER`, `PORT_VISIT` | Same names |
 | `LOITERING`, `GAP` | Not available |
@@ -94,7 +94,7 @@ Any `sf` polygon also works, for example one from `gfwr`, `mregions2`,
 ## Examples
 
 ```r
-library(SkylighR)
+library(SkylightR)
 
 # Fishing events in the Chilean EEZ in the last 12 hours
 fishing <- sky_event("FISHING", period = "12h", region = 8465, region_source = "EEZ")
@@ -128,7 +128,7 @@ now <- sky_last_positions(period = "2h", region = 8465)
 
 ## Notes and limitations
 
-- Presence and fishing hours are **computed by SkylighR** from AIS track
+- Presence and fishing hours are **computed by SkylightR** from AIS track
   segments, because Skylight does not provide gridded data. Each segment's
   duration is spread over the points of its simplified path. Results are an
   approximation and will differ from GFW's.
@@ -136,7 +136,7 @@ now <- sky_last_positions(period = "2h", region = 8465)
 - A single search returns at most 10,000 records. You get a warning when a
   query hits that limit.
 - Track searches by area only work for areas up to 10,000 km² (1,000 km²
-  for windows longer than 1 day). For larger regions SkylighR finds the
+  for windows longer than 1 day). For larger regions SkylightR finds the
   vessels present first and then downloads their tracks: this is slower and
   limited to the 1,000 most active vessels per part of the region.
 - Skylight only accepts simple polygons. Multipolygons are split and queried

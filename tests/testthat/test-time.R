@@ -15,23 +15,23 @@ test_that("windows are formatted as ISO 8601 in UTC", {
 })
 
 test_that("start_date and end_date work like gfwr, with optional times", {
-  w <- SkylighR:::resolve_time("2026-12-13", "2026-12-15")
+  w <- SkylightR:::resolve_time("2026-12-13", "2026-12-15")
   expect_equal(w$start_iso, "2026-12-13T00:00:00Z")
   expect_equal(w$end_iso, "2026-12-15T00:00:00Z")
-  w <- SkylighR:::resolve_time("2026-12-14 06:30", "2026-12-14 08:00")
+  w <- SkylightR:::resolve_time("2026-12-14 06:30", "2026-12-14 08:00")
   expect_equal(w$start_iso, "2026-12-14T06:30:00Z")
-  w <- SkylighR:::resolve_time(as.Date("2026-12-14"), as.Date("2026-12-15"))
+  w <- SkylightR:::resolve_time(as.Date("2026-12-14"), as.Date("2026-12-15"))
   expect_equal(w$end_iso, "2026-12-15T00:00:00Z")
 })
 
 test_that("end_date without start_date uses the period", {
-  w <- SkylighR:::resolve_time(end_date = "2026-12-14 12:00", period = "6h")
+  w <- SkylightR:::resolve_time(end_date = "2026-12-14 12:00", period = "6h")
   expect_equal(w$start_iso, "2026-12-14T06:00:00Z")
 })
 
 test_that("invalid times are rejected", {
   expect_error(sky_window("5d"), "period")
   expect_error(sky_window(-1), "period")
-  expect_error(SkylighR:::resolve_time("yesterday"), "start_date")
-  expect_error(SkylighR:::resolve_time("2026-12-15", "2026-12-14"), "before")
+  expect_error(SkylightR:::resolve_time("yesterday"), "start_date")
+  expect_error(SkylightR:::resolve_time("2026-12-15", "2026-12-14"), "before")
 })

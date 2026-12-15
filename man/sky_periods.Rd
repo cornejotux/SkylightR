@@ -3,7 +3,7 @@
 \docType{data}
 \name{sky_periods}
 \alias{sky_periods}
-\title{Recent periods supported by SkylighR}
+\title{Recent periods supported by SkylightR}
 \format{
 An object of class \code{numeric} of length 5.
 }

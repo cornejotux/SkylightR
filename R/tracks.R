@@ -31,7 +31,7 @@ query AggregateTrackSubpaths($input: AggregateTrackSubpathsInput!) {
 #'
 #' Skylight only allows track searches by area for regions up to
 #' 10,000 km² (1,000 km² for windows longer than 1 day). For larger
-#' regions, SkylighR first finds the vessels present in the region and then
+#' regions, SkylightR first finds the vessels present in the region and then
 #' downloads their tracks, keeping the segments that touch the region. This
 #' takes longer and is limited to the 1,000 vessels with most activity in
 #' each part of the region.

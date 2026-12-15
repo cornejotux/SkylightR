@@ -1,4 +1,4 @@
 library(testthat)
-library(SkylighR)
+library(SkylightR)
 
-test_check("SkylighR")
+test_check("SkylightR")

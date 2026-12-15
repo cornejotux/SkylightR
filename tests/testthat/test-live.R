@@ -3,7 +3,7 @@
 
 skip_live <- function() {
   skip_on_cran()
-  skip_if_not(SkylighR:::sky_has_key(), "SKYLIGHT_API_KEY not set")
+  skip_if_not(SkylightR:::sky_has_key(), "SKYLIGHT_API_KEY not set")
 }
 
 test_that("regions are found by MRGID and name", {
