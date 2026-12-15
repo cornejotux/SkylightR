@@ -3,8 +3,8 @@ Type: Package
 Title: Access Near Real-Time Maritime Data from the Skylight API
 Version: 0.0.0.9000
 Authors@R:
-    person("SkylighR", "authors", role = c("aut", "cre"),
-           email = "maintainer@example.com")
+    person("Jorge", "Cornejo-Donoso", role = c("aut", "cre"),
+           email = "cornejotux@gmail.com")
 Description: Client for the Skylight GraphQL API focused on the most recent
     days of maritime activity (last 3 days, 1 day, 12, 6 and 2 hours), the
     window that is not yet available from Global Fishing Watch. Provides
